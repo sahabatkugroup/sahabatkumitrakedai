@@ -231,7 +231,7 @@ const closeLb=()=>$("#lb").classList.remove("on");
 /* pesan + tanda pena */
 function newOrder(k){order={k,marks:{},sel:new Set()}}
 function orderForm(){if(order.k!==cur)newOrder(cur);const m=M[cur],p=LS.g("sk_cust")||{},f=raw(m);
- sheet(`<div class="sh2"><b>Pesan di ${esc(m.nama)}</b><button class="x" data-x aria-label="Tutup">✕</button></div><div class="sb">${f.length?`<b>Menu kedai</b><p style="margin:2px 0 10px;color:var(--mut);font-size:13px">Centang foto yang mau ikut dikirim. Ketuk foto untuk memperbesar dan menandai dengan pensil (foto yang ditandai otomatis ikut). Tanpa centang, foto tidak dikirim.</p><div class="mg" id="og"></div>`:""}
+ sheet(`<div class="sh2"><b>Pesan di ${esc(m.nama)}</b><button class="x" data-x aria-label="Tutup">✕</button></div><div class="sb">${f.length?`<b>Menu kedai</b><p style="margin:2px 0 10px;color:var(--mut);font-size:13px">Centang menu yang mau dipesan. Ketuk foto untuk memperbesar dan menandai dengan pensil (otomatis tercentang). Foto yang dicentang ikut terkirim.</p><div class="mg" id="og"></div><p class="nt" style="margin:10px 2px 0">Keterangan: kalau ada foto dicentang, setelah menekan Kirim pilih chat <b>Admin Sahabatku (0821-1845-415)</b> di menu bagikan HP. Tanpa foto, pesan langsung terbuka ke admin.</p>`:""}
  <label for="o-t">Tulis pesananmu</label><textarea id="o-t" placeholder="Contoh:&#10;2 Nasi Ayam Geprek (pedas)&#10;1 Es Teh Manis"></textarea>
  <label for="o-n">Nama kamu</label><input id="o-n" value="${esc(p.n||"")}" placeholder="Nama pemesan">
  <label for="o-a">Alamat pengantaran</label><textarea id="o-a" style="min-height:70px" placeholder="Alamat lengkap + patokan">${esc(p.a||"")}</textarea>
@@ -239,13 +239,13 @@ function orderForm(){if(order.k!==cur)newOrder(cur);const m=M[cur],p=LS.g("sk_cu
  <div class="bar"><button class="btn wa" data-send id="osend">Kirim ke WhatsApp</button></div>`);orderOpen=!0;ogrid()}
 function ogrid(){const g=$("#og");if(!g)return;g.innerHTML=raw(M[cur]).map((u,i)=>{const mk=order.marks[i];return `<button data-p="${i}"><div class="ph"><img ${mk?`src="${mk.url}" class="ok"`:`data-s="${esc(sz(u,400))}"`} alt="Menu ${i+1}" decoding="async"></div>${mk?'<span class="mkb">Ditandai</span>':""}<span class="ck ${order.sel.has(i)?"on":""}" data-sel="${i}"></span></button>`}).join("");hydrate(g);ocount()}
 function ocount(){const b=$("#osend");if(b){const n=order.sel.size;b.textContent=n?`Kirim ke WhatsApp · ${n} foto`:"Kirim ke WhatsApp"}}
-function waText(){const m=M[order.k],t=$("#o-t").value.trim(),n=$("#o-n").value.trim(),a=$("#o-a").value.trim(),c=$("#o-c").value.trim(),k=order.sel.size;
- return `Halo Admin Sahabatku 👋\nSaya mau pesan dari *${m.nama}*\n`+(k?`(${k} foto menu terlampir)\n`:"")+`\n*Pesanan:*\n${t||"-"}\n\n`+(n?`Nama: ${n}\n`:"")+(a?`Alamat: ${a}\n`:"")+(c?`Catatan: ${c}\n`:"")}
+function waText(lk){const m=M[order.k],t=$("#o-t").value.trim(),n=$("#o-n").value.trim(),a=$("#o-a").value.trim(),c=$("#o-c").value.trim(),L=raw(m),ps=[...order.sel].sort((x,y)=>x-y).filter(i=>L[i]);
+ return `Halo Admin Sahabatku 👋\nSaya mau pesan dari *${m.nama}*\n`+(ps.length?(lk?`\n*Menu dipilih:*\n`+ps.map(i=>`${i+1}. ${sz(L[i],1280)}${order.marks[i]?" (saya beri tanda)":""}`).join("\n")+"\n":`(${ps.length} foto menu terlampir)\n`):"")+`\n*Pesanan:*\n${t||"-"}\n\n`+(n?`Nama: ${n}\n`:"")+(a?`Alamat: ${a}\n`:"")+(c?`Catatan: ${c}\n`:"")}
 const chat=t=>window.open(`https://wa.me/${WA}?text=${encodeURIComponent(t)}`,"_blank");
 async function shareFiles(bs,text){try{const f=bs.map((b,i)=>new File([b],`menu-${i+1}.jpg`,{type:b.type||"image/jpeg"}));if(navigator.canShare&&navigator.canShare({files:f})){await navigator.share({files:f,text});return 1}}catch(e){if(e&&e.name==="AbortError")return 2;if(e&&e.name==="NotAllowedError")return 3}return 0}
 async function orderFiles(){const out=[],L=raw(M[order.k]);for(const i of [...order.sel].sort((a,b)=>a-b)){const mk=order.marks[i];if(mk)out.push(mk.blob);else try{out.push(await getBlob(sz(L[i],1600)))}catch{}}return out}
-async function sendOrder(){const t=waText();LS.s("sk_cust",{n:$("#o-n").value,a:$("#o-a").value});
- if(order.sel.size){const fs=await orderFiles();if(fs.length){const r=await shareFiles(fs,t);if(r===3)return toast("Ketuk Kirim sekali lagi");if(r)return;try{await navigator.clipboard.writeText(t)}catch{}toast("Perangkat tidak bisa kirim foto. Pesanan dikirim tanpa foto.")}}chat(t)}
+async function sendOrder(){LS.s("sk_cust",{n:$("#o-n").value,a:$("#o-a").value});
+ if(order.sel.size){const fs=await orderFiles();if(fs.length){const r=await shareFiles(fs,waText(!1));if(r===3)return toast("Ketuk Kirim sekali lagi");if(r)return;toast("Perangkat tidak bisa kirim foto. Pesanan dikirim sebagai teks.")}}chat(waText(!0))}
 async function sharePhoto(i){try{const mk=order.marks[i],b=mk?mk.blob:await getBlob(sz(lbList[i],1600)),r=await shareFiles([b],`Menu ${M[cur].nama}`);if(r===3)toast("Ketuk Bagikan sekali lagi");else if(!r)toast("Perangkat tidak mendukung bagikan foto")}catch{toast("Gagal membagikan foto")}}
 /* editor pena */
 const cv=$("#cv"),cx=cv.getContext("2d"),MK={st:[],col:"#ff2d2d",hl:!1,cu:null,i:0};
@@ -348,7 +348,7 @@ document.addEventListener("input",e=>{if(e.target.id==="e-u"||e.target.id==="e-c
 $("#q").addEventListener("input",e=>{q=e.target.value;clearTimeout($("#q").t);$("#q").t=setTimeout(render,120)});
 $("#lbx").onclick=closeLb;
 $("#lbp").onclick=()=>{lbI=(lbI-1+lbList.length)%lbList.length;lbShow()};$("#lbn").onclick=()=>{lbI=(lbI+1)%lbList.length;lbShow()};
-$("#lbo").onclick=()=>{const w=orderOpen;closeLb();if(!w)orderForm()};$("#lbm").onclick=()=>openMark(lbI);
+$("#lbo").onclick=()=>{const w=orderOpen,i=lbI;closeLb();if(!w){if(order.k!==cur)newOrder(cur);order.sel.add(i);orderForm()}};$("#lbm").onclick=()=>openMark(lbI);
 $("#lbs").onclick=()=>sharePhoto(lbI);
 $("#wafab").onclick=()=>chat("Halo Admin Sahabatku, saya mau tanya/pesan.");
 let tp=0,tt;$("#lg").onclick=()=>{tp++;clearTimeout(tt);tt=setTimeout(()=>tp=0,1500);if(tp>=5){tp=0;owner?toast("Sudah masuk owner"):loginForm()}};
